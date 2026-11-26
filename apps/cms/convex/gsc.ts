@@ -66,7 +66,7 @@ export const consumeState = internalMutation({
 		const verifier = await open(row.codeVerifierEncrypted, aadFor(row.siteId, "oauth-state", stateHash));
 		// Only ever back to this site's own pages (no open redirect).
 		const redirectTo = /^\/s\/[a-z0-9-]+\/(settings|onboarding)(\?[a-z=&-]*)?$/i.test(row.redirectTo) ? row.redirectTo : "/sites";
-		return { siteId: row.siteId, userId: row.userId, verifier, redirectTo };
+		return { siteId: row.siteId, userId: row.userId, verifier, redirectTo, provider: row.provider };
 	},
 });
 
@@ -411,7 +411,7 @@ export const importFailed = internalMutation({
 
 export const connectedSites = internalQuery({
 	args: {},
-	handler: async (ctx) => (await ctx.db.query("oauthConnections").take(500)).filter((c) => c.status === "connected" && c.propertyUri).map((c) => c.siteId),
+	handler: async (ctx) => (await ctx.db.query("oauthConnections").take(500)).filter((c) => c.provider === PROVIDER && c.status === "connected" && c.propertyUri).map((c) => c.siteId),
 });
 
 /** Daily cron: import every connected site, one after another (Google's per-project quota). */

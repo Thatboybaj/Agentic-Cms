@@ -5,6 +5,7 @@ import { Button, Card, CardHeader, Chip, DataGap, KeyValue, RoleGate, ScopeNote,
 import { PERMISSIONS } from "@/lib/logic";
 import { useCms, useSite } from "@/lib/store";
 import { SITE_ON_CONVEX, useSiteCms } from "@/features/shared/site-source";
+import { LiveAnalyticsCard } from "./ga-live";
 import { LiveSearchConsoleCard } from "./gsc-live";
 import type { IRepoConnection } from "@/lib/types";
 import { LockLine, LockNote, SaveBar, sameRecord } from "./shared";
@@ -91,7 +92,10 @@ export function SiteRepoTab() {
 				<div className="flex flex-col gap-4">
 					{repo && <ScopeNote repo={draft && valid ? { ...repo, ...draft } : repo} />}
 					{SITE_ON_CONVEX ? (
-						<LiveSearchConsoleCard role={role} />
+						<>
+							<LiveSearchConsoleCard role={role} />
+							<LiveAnalyticsCard role={role} />
+						</>
 					) : (
 					<Card className="flex flex-col gap-3">
 						<CardHeader icon="GoogleLogo" title="Search Console" />

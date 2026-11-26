@@ -16,11 +16,12 @@ function Live() {
 	const resolved = useQuery(api.sites.bySlug, isAuthenticated ? { slug } : "skip");
 	const siteId = resolved?.status === "ok" ? (resolved.site._id as Id<"sites">) : undefined;
 	const st = useQuery(api.gsc.status, siteId ? { siteId } : "skip");
+	const ga = useQuery(api.ga.status, siteId ? { siteId } : "skip");
 	if (!st || st.status !== "connected" || !st.propertyUri) return null;
 	const age = st.lastImportAt ? Math.floor((Date.now() - st.lastImportAt) / DAY) : null;
 	const failed = st.lastErrorCode?.startsWith("import_failed") ? st.lastErrorCode.replace(/^import_failed:\s*/, "") : null;
 	const stale = age !== null && age >= 2;
-	const source = `Source: Google Search Console (${st.propertyUri.replace(/^sc-domain:/, "")}) · data through ${st.lastImportedDate ?? "—"} · Google reports 2–3 days late. Visits (sessions) need an analytics connection.`;
+	const source = `Source: Google Search Console (${st.propertyUri.replace(/^sc-domain:/, "")}) · data through ${st.lastImportedDate ?? "—"} · Google reports 2–3 days late. ${ga?.status === "connected" && ga.propertyUri ? `Visits: Google Analytics (${ga.propertyName ?? ga.propertyUri}), organic search, through ${ga.lastImportedDate ?? "—"}.` : "Visits (sessions) need Google Analytics: connect it in Settings → Site."}`;
 	if (failed || stale)
 		return (
 			<Callout tone="block" icon="WarningCircle" title={failed ? "The last Search Console import failed" : `Search Console hasn't imported for ${age} days`}>

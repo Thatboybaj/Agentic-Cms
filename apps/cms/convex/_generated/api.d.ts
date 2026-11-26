@@ -54,6 +54,7 @@ import type * as discovery_golden from "../discovery/golden.js";
 import type * as discovery_queries from "../discovery/queries.js";
 import type * as discovery_run from "../discovery/run.js";
 import type * as editor from "../editor.js";
+import type * as ga from "../ga.js";
 import type * as git from "../git.js";
 import type * as gitConnect from "../gitConnect.js";
 import type * as gitHooks from "../gitHooks.js";
@@ -172,6 +173,7 @@ declare const fullApi: ApiFromModules<{
   "discovery/queries": typeof discovery_queries;
   "discovery/run": typeof discovery_run;
   editor: typeof editor;
+  ga: typeof ga;
   git: typeof git;
   gitConnect: typeof gitConnect;
   gitHooks: typeof gitHooks;

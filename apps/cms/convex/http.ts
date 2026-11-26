@@ -112,8 +112,11 @@ export const googleCallback = httpAction(async (ctx, req) => {
 	} catch {
 		email = undefined;
 	}
-	const r = await ctx.runMutation(internal.gsc.storeTokens, { siteId: s.siteId, userId: s.userId, accessToken: t.access_token, ...(t.refresh_token ? { refreshToken: t.refresh_token } : {}), expiresIn: t.expires_in, scopes: (t.scope ?? "").split(" ").filter(Boolean), ...(email ? { email } : {}) });
-	return Response.redirect(`${front}${s.redirectTo}${s.redirectTo.includes("?") ? "&" : "?"}gsc=${r.ok ? "connected" : "missing-scope"}`, 302);
+	const tokens = { siteId: s.siteId, userId: s.userId, accessToken: t.access_token, ...(t.refresh_token ? { refreshToken: t.refresh_token } : {}), expiresIn: t.expires_in, scopes: (t.scope ?? "").split(" ").filter(Boolean), ...(email ? { email } : {}) };
+	// One Google callback for both connections: the state says which one asked.
+	const ga = s.provider === "google-analytics";
+	const r = ga ? await ctx.runMutation(internal.ga.storeTokens, tokens) : await ctx.runMutation(internal.gsc.storeTokens, tokens);
+	return Response.redirect(`${front}${s.redirectTo}${s.redirectTo.includes("?") ? "&" : "?"}${ga ? "ga" : "gsc"}=${r.ok ? "connected" : "missing-scope"}`, 302);
 });
 
 /** Polar subscription webhooks (Standard Webhooks signature; replays deduped). */

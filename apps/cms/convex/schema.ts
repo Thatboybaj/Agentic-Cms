@@ -978,11 +978,12 @@ export default defineSchema({
 	oauthConnections: defineTable({
 		workspaceId: v.id("workspaces"),
 		siteId: v.id("sites"),
-		provider: v.literal("google-search-console"),
+		provider: v.union(v.literal("google-search-console"), v.literal("google-analytics")),
 		status: v.union(v.literal("connected"), v.literal("reconnect_required"), v.literal("revoked"), v.literal("missing_scope")),
 		email: v.optional(v.string()),
 		scopes: v.array(v.string()),
-		propertyUri: v.optional(v.string()), // "sc-domain:lumendental.co" or URL-prefix property
+		propertyUri: v.optional(v.string()), // "sc-domain:lumendental.co" or URL-prefix property · GA4: "properties/123"
+		propertyName: v.optional(v.string()), // GA4 property display name
 		accessTokenSecretId: v.optional(v.id("secrets")),
 		refreshTokenSecretId: v.optional(v.id("secrets")),
 		accessTokenExpiresAt: v.optional(v.number()),
@@ -998,7 +999,7 @@ export default defineSchema({
 		stateHash: v.string(),
 		siteId: v.id("sites"),
 		userId: v.id("users"),
-		provider: v.literal("google-search-console"),
+		provider: v.union(v.literal("google-search-console"), v.literal("google-analytics")),
 		codeVerifierEncrypted: v.string(),
 		redirectTo: v.string(),
 		expiresAt: v.number(),
