@@ -1,4 +1,5 @@
 "use client";
+import { SeoFreshness } from "./freshness";
 // S13 /seo — SEO trajectory + Keyword Attribution Score (ref 06, flow F8, PRD modules 6 and 7).
 import {
 	Button,
@@ -557,6 +558,7 @@ export function SeoDashboard() {
 			<h1 className="sr-only">
 				SEO trajectory · {site.name}
 			</h1>
+			<SeoFreshness />
 			<div className="flex flex-wrap items-center gap-2.5">
 				<SegmentedControl label="Range" value={range} onChange={setRange} options={RANGE_OPTIONS} className="max-md:hidden" />
 				<SegmentedControl label="Range" size="sm" value={range} onChange={setRange} options={RANGE_OPTIONS} className="md:hidden" />

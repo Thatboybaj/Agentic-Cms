@@ -373,7 +373,7 @@ export const finishImport = internalMutation({
 		await rollupKeywords(ctx, siteId, lastImportedDate);
 		if (daily) await writeWeekly(ctx, siteId, daily);
 		const c = await connectionOf(ctx, siteId);
-		if (c) await ctx.db.patch(c._id, { lastImportAt: Date.now(), lastImportedDate, updatedAt: Date.now() });
+		if (c) await ctx.db.patch(c._id, { lastImportAt: Date.now(), lastImportedDate, updatedAt: Date.now(), ...(c.lastErrorCode?.startsWith("import_failed") ? { lastErrorCode: undefined } : {}) });
 		await audit(ctx, { workspaceId: site.workspaceId, siteId, actor: { system: "Search Console" }, action: "imported Search Console data", target: site.domain, detail: `${rowCount} rows · through ${lastImportedDate}` });
 	},
 });
@@ -396,6 +396,19 @@ export function isoWeekKey(date: string): string {
 	return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
 
+/** A nightly import that failed twice: recorded on the connection (shown in Settings) and sent to the site's people. */
+export const importFailed = internalMutation({
+	args: { siteId: v.id("sites"), message: v.string() },
+	handler: async (ctx, { siteId, message }) => {
+		const c = await connectionOf(ctx, siteId);
+		const site = await ctx.db.get(siteId);
+		if (!c || !site) return;
+		await ctx.db.patch(c._id, { lastErrorCode: `import_failed: ${message}`, updatedAt: Date.now() });
+		await audit(ctx, { workspaceId: site.workspaceId, siteId, actor: { system: "Search Console" }, action: "Search Console import failed", target: site.domain, detail: message });
+		await notify(ctx, { workspaceId: site.workspaceId, siteId, userIds: await siteAudienceWith(ctx, site, "searchConsole.connect"), tone: "block", title: "Search Console import failed", body: `Rankings and impressions stop at ${c.lastImportedDate ?? "the last import"} until it runs again (tonight, automatically). ${message}`, href: "/seo", dedupeKey: `gsc-import:${siteId}:${new Date().toISOString().slice(0, 10)}` });
+	},
+});
+
 export const connectedSites = internalQuery({
 	args: {},
 	handler: async (ctx) => (await ctx.db.query("oauthConnections").take(500)).filter((c) => c.status === "connected" && c.propertyUri).map((c) => c.siteId),
@@ -406,10 +419,18 @@ export const importAll = internalAction({
 	args: {},
 	handler: async (ctx) => {
 		for (const siteId of await ctx.runQuery(internal.gsc.connectedSites, {})) {
-			try {
-				await ctx.runAction(internal.gsc.importSite, { siteId });
-			} catch (e) {
-				console.log(`gsc import ${siteId}: ${(e as Error).message}`);
+			// One retry a minute later, then the failure is recorded on the connection and the site's people are told:
+			// Baynor's import stopped silently for 8 days (18–26 Nov 2026) and the SEO page kept showing old numbers.
+			for (let attempt = 0; attempt < 2; attempt++) {
+				try {
+					await ctx.runAction(internal.gsc.importSite, { siteId });
+					break;
+				} catch (e) {
+					const msg = (e as Error).message;
+					console.log(`gsc import ${siteId} (try ${attempt + 1}): ${msg}`);
+					if (attempt === 0) await new Promise((r) => setTimeout(r, 60_000));
+					else await ctx.runMutation(internal.gsc.importFailed, { siteId, message: msg.slice(0, 200) });
+				}
 			}
 		}
 	},
