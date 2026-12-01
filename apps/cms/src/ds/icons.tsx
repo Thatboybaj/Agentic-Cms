@@ -132,6 +132,7 @@ import {
 	Tray,
 	UserSwitch,
 	UsersThree,
+	LinkedinLogo,
 } from "@phosphor-icons/react";
 
 export const REGISTRY = {
@@ -263,6 +264,7 @@ export const REGISTRY = {
 	Tray,
 	UserSwitch,
 	UsersThree,
+	LinkedinLogo,
 } satisfies Record<string, TPhosphorIcon>;
 
 /** Registered Phosphor icon name, e.g. "Kanban", "NotePencil", "SealCheck". */

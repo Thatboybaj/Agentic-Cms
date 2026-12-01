@@ -14,7 +14,7 @@ const DEFAULT_SITE_SLUG = "lumen";
 const LAST_SITE_COOKIE = "cms.lastSite"; // keep in sync with site-states.tsx
 
 /** First path segments of the routes that moved under /s/[site]. */
-const SITE_ROUTES = new Set(["plan", "posts", "assets", "templates", "onboarding", "approvals", "merge-requests", "seo", "runs", "settings"]);
+const SITE_ROUTES = new Set(["plan", "posts", "assets", "templates", "onboarding", "approvals", "merge-requests", "seo", "social", "runs", "settings"]);
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
 
 function lastSite(req: NextRequest): string {

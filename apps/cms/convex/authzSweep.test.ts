@@ -47,6 +47,7 @@ async function world() {
 			templateManifests: await ctx.db.insert("templateManifests", { siteId: site, version: 1, source: "s", kind: "html", output: "html", status: "needs-confirmation", mappings: [], bundleFiles: 0, bundleBytes: 0, uploadedBy: owner, uploadedAt: 0 }),
 			authors: await ctx.db.insert("authors", { workspaceId: ws, name: "A", slug: "a", credentials: [], sameAs: [], status: "active", createdAt: 0, updatedAt: 0 }),
 			rubrics: await ctx.db.insert("rubrics", { siteId: site, name: "R", slug: "r", pillarIds: [pillar], clusters: [], rotation: "rotate", signoff: "none", firstPerson: false, createdAt: 0 }),
+			socialPosts: await ctx.db.insert("socialPosts", { workspaceId: ws, siteId: site, provider: "linkedin", status: "pending-approval", text: "t", items: [], images: [], forDate: "2026-12-01", trigger: "manual", createdAt: 0 }),
 		};
 		return { site, table };
 	});

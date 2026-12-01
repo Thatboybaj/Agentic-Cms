@@ -81,6 +81,11 @@ function siteRail(slug: string, row: ISiteRow | undefined, editorHref: string): 
 			icon: "ChartLineUp",
 			label: "SEO trajectory",
 		},
+		{
+			href: sitePath(slug, "/social"),
+			icon: "PaperPlaneTilt",
+			label: "Social",
+		},
 	];
 }
 

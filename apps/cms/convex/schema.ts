@@ -66,6 +66,7 @@ export const vRunKind = v.union(
 	v.literal("kas-recalc"),
 	v.literal("image-generation"),
 	v.literal("translation"),
+	v.literal("social-digest"),
 );
 export const vProvider = v.union(
 	v.literal("higgsfield"),
@@ -110,6 +111,17 @@ export const vSiteCategory = v.object({
 	label: v.string(),
 	covers: v.optional(v.string()),
 	labels: v.optional(v.array(v.object({ lang: v.string(), label: v.string() }))),
+});
+
+/** Social digest settings per site and channel (src/lib/social.ts IDigestSettings). */
+export const vDigestSettings = v.object({
+	enabled: v.boolean(),
+	mode: v.union(v.literal("approve"), v.literal("auto")),
+	days: v.array(v.union(v.literal("mon"), v.literal("tue"), v.literal("wed"), v.literal("thu"), v.literal("fri"), v.literal("sat"), v.literal("sun"))),
+	hour: v.number(),
+	postsPerDigest: v.number(),
+	hashtags: v.array(v.string()),
+	utm: v.boolean(),
 });
 
 export const vPostTranslation = v.object({
@@ -331,6 +343,8 @@ export default defineSchema({
 		categories: v.optional(v.array(vSiteCategory)),
 		/** The site's own on-page limits (Settings → Publishing). Absent → the harness defaults (title ≤ 60). */
 		seoRules: v.optional(v.object({ titleMax: v.number() })),
+		/** Social channels (Settings → Social): the weekly LinkedIn digest of live posts. */
+		social: v.optional(v.object({ linkedin: v.optional(vDigestSettings) })),
 	})
 		.index("by_workspace", ["workspaceId"])
 		.index("by_workspace_slug", ["workspaceId", "slug"]),
@@ -498,6 +512,8 @@ export default defineSchema({
 		metaDescription: v.optional(v.string()),
 		/** Language versions of the post (site languages), kept in step with the content by the ship flow. */
 		translations: v.optional(v.array(vPostTranslation)),
+		/** When a social digest last featured this post (so digests rotate through live posts). */
+		socialFeaturedAt: v.optional(v.number()),
 		/** Why content-refresh picked this live post (the writer's refresh brief). */
 		refreshReason: v.optional(v.string()),
 		keywordId: v.id("keywords"),
@@ -994,12 +1010,56 @@ export default defineSchema({
 		updatedAt: v.number(),
 	}).index("by_site_provider", ["siteId", "provider"]),
 
+	/** A site's social channel account (LinkedIn company page). TENANT-SCOPED. Tokens sealed in `secrets`. */
+	socialAccounts: defineTable({
+		workspaceId: v.id("workspaces"),
+		siteId: v.id("sites"),
+		provider: v.literal("linkedin"),
+		status: v.union(v.literal("connected"), v.literal("reconnect_required"), v.literal("revoked"), v.literal("missing_scope")),
+		scopes: v.array(v.string()),
+		/** The company page posts go to: urn:li:organization:123. */
+		orgUrn: v.optional(v.string()),
+		orgName: v.optional(v.string()),
+		accessTokenSecretId: v.optional(v.id("secrets")),
+		refreshTokenSecretId: v.optional(v.id("secrets")),
+		accessTokenExpiresAt: v.optional(v.number()),
+		refreshTokenExpiresAt: v.optional(v.number()),
+		lastErrorCode: v.optional(v.string()),
+		connectedBy: v.id("users"),
+		updatedAt: v.number(),
+	}).index("by_site_provider", ["siteId", "provider"]),
+
+	/** One social digest (draft → published). TENANT-SCOPED. */
+	socialPosts: defineTable({
+		workspaceId: v.id("workspaces"),
+		siteId: v.id("sites"),
+		provider: v.literal("linkedin"),
+		status: v.union(v.literal("pending-approval"), v.literal("publishing"), v.literal("published"), v.literal("failed"), v.literal("skipped")),
+		/** The post text as people read and edit it (plain; escaped for LinkedIn at publish). */
+		text: v.string(),
+		items: v.array(v.object({ postId: v.id("posts"), title: v.string(), url: v.string() })),
+		images: v.array(v.object({ postId: v.id("posts"), storageId: v.id("_storage"), alt: v.string() })),
+		/** Local date it was scheduled for (site time zone), one digest per date. */
+		forDate: v.string(),
+		trigger: v.union(v.literal("schedule"), v.literal("manual")),
+		runId: v.optional(v.id("runs")),
+		createdAt: v.number(),
+		editedBy: v.optional(v.string()),
+		approvedBy: v.optional(v.string()),
+		publishedAt: v.optional(v.number()),
+		externalUrn: v.optional(v.string()),
+		externalUrl: v.optional(v.string()),
+		error: v.optional(v.string()),
+	})
+		.index("by_site_created", ["siteId", "createdAt"])
+		.index("by_site_date", ["siteId", "forDate"]),
+
 	/** OAuth PKCE state (port of apps/web googleOAuthStates). Single-use, short TTL. */
 	oauthStates: defineTable({
 		stateHash: v.string(),
 		siteId: v.id("sites"),
 		userId: v.id("users"),
-		provider: v.union(v.literal("google-search-console"), v.literal("google-analytics")),
+		provider: v.union(v.literal("google-search-console"), v.literal("google-analytics"), v.literal("linkedin")),
 		codeVerifierEncrypted: v.string(),
 		redirectTo: v.string(),
 		expiresAt: v.number(),

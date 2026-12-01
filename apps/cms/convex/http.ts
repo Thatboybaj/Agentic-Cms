@@ -119,6 +119,23 @@ export const googleCallback = httpAction(async (ctx, req) => {
 	return Response.redirect(`${front}${s.redirectTo}${s.redirectTo.includes("?") ? "&" : "?"}${ga ? "ga" : "gsc"}=${r.ok ? "connected" : "missing-scope"}`, 302);
 });
 
+/** LinkedIn OAuth callback (company-page posting): single-use state, code exchange, sealed tokens. */
+export const linkedinCallback = httpAction(async (ctx, req) => {
+	const url = new URL(req.url);
+	const front = process.env.FRONTEND_URL ?? "";
+	const state = url.searchParams.get("state");
+	const code = url.searchParams.get("code");
+	if (!state) return new Response("Missing state", { status: 400 });
+	const s = await ctx.runMutation(internal.social.consumeState, { state });
+	if (!s) return new Response("This sign-in link expired or was already used · start again from the CMS", { status: 400 });
+	if (!code) return Response.redirect(`${front}${s.redirectTo}?li=denied`, 302);
+	const res = await fetch("https://www.linkedin.com/oauth/v2/accessToken", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: `${process.env.CONVEX_SITE_URL}/oauth/linkedin/callback`, client_id: process.env.LINKEDIN_CLIENT_ID ?? "", client_secret: process.env.LINKEDIN_CLIENT_SECRET ?? "" }) });
+	if (!res.ok) return Response.redirect(`${front}${s.redirectTo}?li=failed`, 302);
+	const t = (await res.json()) as { access_token: string; expires_in: number; refresh_token?: string; refresh_token_expires_in?: number; scope?: string };
+	const r = await ctx.runMutation(internal.social.storeTokens, { siteId: s.siteId, userId: s.userId, accessToken: t.access_token, expiresIn: t.expires_in, ...(t.refresh_token ? { refreshToken: t.refresh_token } : {}), ...(t.refresh_token_expires_in ? { refreshExpiresIn: t.refresh_token_expires_in } : {}), scopes: (t.scope ?? "").split(/[ ,]+/).filter(Boolean) });
+	return Response.redirect(`${front}${s.redirectTo}?li=${r.ok ? "connected" : "missing-scope"}`, 302);
+});
+
 /** Polar subscription webhooks (Standard Webhooks signature; replays deduped). */
 export const polarWebhook = httpAction(async (ctx, req) => {
 	const secret = process.env.POLAR_WEBHOOK_SECRET;
@@ -138,6 +155,7 @@ export const polarWebhook = httpAction(async (ctx, req) => {
 
 http.route({ path: "/polar/webhook", method: "POST", handler: polarWebhook });
 http.route({ path: "/oauth/google/callback", method: "GET", handler: googleCallback });
+http.route({ path: "/oauth/linkedin/callback", method: "GET", handler: linkedinCallback });
 /** Manifest flow step 1: a page that posts the App manifest to GitHub (the developer then clicks Create there). */
 export const githubManifestStart = httpAction(async (_ctx, req) => {
 	const state = new URL(req.url).searchParams.get("state") ?? "";

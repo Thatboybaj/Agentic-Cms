@@ -1907,6 +1907,7 @@ export const RUN_KIND_ICON: Record<TRunKind, TIconName> = {
 	"kas-recalc": "Target",
 	"image-generation": "ImagesSquare",
 	translation: "Globe",
+	"social-digest": "PaperPlaneTilt",
 };
 
 const RUN_STATUS: Record<IRun["status"], { tone: TTone; label: string; icon?: TIconName }> = {

@@ -105,6 +105,8 @@ import type * as scheduledAgents from "../scheduledAgents.js";
 import type * as schedules from "../schedules.js";
 import type * as sites from "../sites.js";
 import type * as slots from "../slots.js";
+import type * as social from "../social.js";
+import type * as socialNode from "../socialNode.js";
 import type * as spend from "../spend.js";
 import type * as templates from "../templates.js";
 import type * as templatesNode from "../templatesNode.js";
@@ -224,6 +226,8 @@ declare const fullApi: ApiFromModules<{
   schedules: typeof schedules;
   sites: typeof sites;
   slots: typeof slots;
+  social: typeof social;
+  socialNode: typeof socialNode;
   spend: typeof spend;
   templates: typeof templates;
   templatesNode: typeof templatesNode;
